@@ -41,4 +41,13 @@ public class Reserva {
     // Preenchido quando o exemplar fica separado para o leitor (status AGUARDANDO_RETIRADA)
     @Column(name = "data_limite_retirada")
     private LocalDateTime dataLimiteRetirada;
+
+    // Quantas vezes o prazo de retirada foi prorrogado.
+    // Sem NOT NULL para o ddl-auto conseguir criar a coluna em tabelas que já têm dados (null = 0).
+    @Column(name = "renovacoes")
+    private Integer renovacoes = 0;
+
+    public int getQuantidadeRenovacoes() {
+        return renovacoes == null ? 0 : renovacoes;
+    }
 }

@@ -46,6 +46,12 @@ public class ReservaController {
         return ResponseEntity.ok(reserva);
     }
 
+    // Adia o prazo de retirada de uma reserva AGUARDANDO_RETIRADA (funcionário/administrador)
+    @PatchMapping("/{id}/renovar")
+    public ResponseEntity<ReservaResponseDTO> renovarReserva(@PathVariable Integer id) {
+        return ResponseEntity.ok(reservaService.renovarReserva(id));
+    }
+
     @PatchMapping("/{id}/cancelar")
     public ResponseEntity<ReservaResponseDTO> cancelarReserva(@PathVariable Integer id) {
         ReservaResponseDTO reservaCancelada = reservaService.cancelarReserva(id);

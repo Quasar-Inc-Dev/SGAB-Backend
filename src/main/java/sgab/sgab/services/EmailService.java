@@ -110,6 +110,16 @@ public class EmailService {
         enviarMensagem(destinatario, assunto, texto);
     }
 
+    public void enviarEmailReservaRenovada(String destinatario, String nomeLeitor, String tituloLivro, LocalDateTime novaDataLimiteRetirada) {
+        String assunto = "Prazo de Retirada Renovado - SGAB";
+        String texto = "Olá, " + nomeLeitor + ",\n\n" +
+                "A renovação da sua reserva do livro \"" + tituloLivro + "\" foi aceita!\n" +
+                "O exemplar continua separado para você no balcão da biblioteca.\n\n" +
+                "Novo prazo para retirada: " + novaDataLimiteRetirada.format(formatter) + "\n\n" +
+                "Caso não retire até esta data, a reserva poderá ser cancelada.";
+        enviarMensagem(destinatario, assunto, texto);
+    }
+
     public void enviarEmailReservaNaFila(String destinatario, String nomeLeitor, String tituloLivro) {
         String assunto = "Reserva Confirmada - SGAB";
         String texto = "Olá, " + nomeLeitor + ",\n\n" +

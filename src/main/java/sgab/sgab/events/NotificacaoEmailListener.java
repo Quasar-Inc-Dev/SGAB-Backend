@@ -96,6 +96,14 @@ public class NotificacaoEmailListener {
 
     @Async
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void aoRenovarReserva(ReservaRenovadaEvent evento) {
+        enviar("reserva renovada", evento.email(),
+                () -> emailService.enviarEmailReservaRenovada(
+                        evento.email(), evento.nome(), evento.tituloLivro(), evento.novaDataLimiteRetirada()));
+    }
+
+    @Async
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void aoEntrarNaFila(ReservaNaFilaEvent evento) {
         enviar("reserva na fila", evento.email(),
                 () -> emailService.enviarEmailReservaNaFila(evento.email(), evento.nome(), evento.tituloLivro()));

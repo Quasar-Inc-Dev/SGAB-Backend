@@ -14,6 +14,7 @@ public record ReservaResponseDTO(
         StatusReserva status,
         Integer exemplarId,
         String tombo,
-        LocalDateTime dataLimiteRetirada
+        LocalDateTime dataLimiteRetirada,
+        Integer renovacoes
 ) {
 }
