@@ -22,6 +22,8 @@ public interface EmprestimoRepository extends JpaRepository<Emprestimo, Integer>
 
     boolean existsByExemplarLivroLivroId(Integer livroId);
 
+    boolean existsByExemplarExemplarId(Integer exemplarId);
+
     // Empréstimos em aberto que vencem dentro do intervalo e ainda não receberam lembrete
     // (o "is null" cobre registros criados antes de a coluna existir)
     @Query("""

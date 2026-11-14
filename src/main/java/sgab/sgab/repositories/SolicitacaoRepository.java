@@ -37,6 +37,8 @@ public interface SolicitacaoRepository extends JpaRepository<Solicitacao, Intege
 
     boolean existsByLivroLivroId(Integer livroId);
 
+    boolean existsByExemplarExemplarId(Integer exemplarId);
+
     // Solicitações cujo prazo de retirada já passou (o agendador usa leitor, livro e exemplar)
     @EntityGraph(attributePaths = {"leitor", "leitor.usuario", "livro", "exemplar"})
     List<Solicitacao> findByStatusAndDataLimiteRetiradaBefore(StatusSolicitacao status, LocalDateTime limite);

@@ -10,15 +10,26 @@ import sgab.sgab.dtos.response.ExemplarResponseDTO;
 import sgab.sgab.entities.Exemplar;
 import sgab.sgab.entities.Livro;
 import sgab.sgab.entities.Enum.StatusExemplar;
+import sgab.sgab.exceptions.RecursoNaoEncontradoException;
+import sgab.sgab.repositories.EmprestimoRepository;
 import sgab.sgab.repositories.ExemplarRepository;
+import sgab.sgab.repositories.ReservaRepository;
+import sgab.sgab.repositories.SolicitacaoRepository;
 
 @Service
 public class ExemplarService {
 
     private final ExemplarRepository exemplarRepository;
+    private final EmprestimoRepository emprestimoRepository;
+    private final ReservaRepository reservaRepository;
+    private final SolicitacaoRepository solicitacaoRepository;
 
-    public ExemplarService(ExemplarRepository exemplarRepository) {
+    public ExemplarService(ExemplarRepository exemplarRepository, EmprestimoRepository emprestimoRepository,
+            ReservaRepository reservaRepository, SolicitacaoRepository solicitacaoRepository) {
         this.exemplarRepository = exemplarRepository;
+        this.emprestimoRepository = emprestimoRepository;
+        this.reservaRepository = reservaRepository;
+        this.solicitacaoRepository = solicitacaoRepository;
     }
 
     @Transactional
@@ -56,6 +67,47 @@ public class ExemplarService {
                 .stream()
                 .map(this::converterParaResponse)
                 .toList();
+    }
+
+    // Só troca entre DISPONIVEL, MANUTENCAO e EXTRAVIADO; emprestado/reservado muda pelo fluxo de devolução/cancelamento
+    @Transactional
+    public ExemplarResponseDTO alterarStatus(Integer id, StatusExemplar novoStatus) {
+        Exemplar exemplar = buscarEntidadePorId(id);
+
+        if (novoStatus == StatusExemplar.EMPRESTADO || novoStatus == StatusExemplar.RESERVADO) {
+            throw new IllegalArgumentException("Use o fluxo de empréstimo ou reserva para esse status.");
+        }
+        if (exemplar.getStatus() == StatusExemplar.EMPRESTADO || exemplar.getStatus() == StatusExemplar.RESERVADO) {
+            throw new IllegalArgumentException(
+                    "O exemplar está emprestado ou reservado. Registre a devolução ou cancele a reserva antes."
+            );
+        }
+        if (exemplar.getStatus() == novoStatus) {
+            throw new IllegalArgumentException("O exemplar já está com esse status.");
+        }
+
+        exemplar.setStatus(novoStatus);
+        return converterParaResponse(exemplarRepository.save(exemplar));
+    }
+
+    @Transactional
+    public void excluir(Integer id) {
+        Exemplar exemplar = buscarEntidadePorId(id);
+
+        // Empréstimos, reservas e solicitações fazem parte do histórico; nesse caso o exemplar deve ser desativado
+        if (emprestimoRepository.existsByExemplarExemplarId(id) || reservaRepository.existsByExemplarExemplarId(id)
+                || solicitacaoRepository.existsByExemplarExemplarId(id)) {
+            throw new IllegalArgumentException(
+                    "O exemplar possui empréstimos, reservas ou solicitações registrados e não pode ser excluído. Desative-o."
+            );
+        }
+
+        exemplarRepository.delete(exemplar);
+    }
+
+    private Exemplar buscarEntidadePorId(Integer id) {
+        return exemplarRepository.findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Exemplar não encontrado."));
     }
 
     // Formato: L<id do livro>-<sequência>, ex.: L12-003

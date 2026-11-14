@@ -21,6 +21,8 @@ public interface ReservaRepository extends JpaRepository<Reserva, Integer> {
 
     boolean existsByExemplarLivroLivroId(Integer livroId);
 
+    boolean existsByExemplarExemplarId(Integer exemplarId);
+
     boolean existsByExemplarExemplarIdAndStatus(Integer exemplarId, StatusReserva status);
 
     boolean existsByExemplarExemplarIdAndLeitorIdAndStatusIn(Integer exemplarId, Integer leitorId, Collection<StatusReserva> status);
