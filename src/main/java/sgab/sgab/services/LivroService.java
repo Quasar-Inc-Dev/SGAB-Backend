@@ -6,11 +6,15 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import sgab.sgab.busca.IndiceLivros;
+import sgab.sgab.dtos.response.FiltrosLivroResponseDTO;
+import sgab.sgab.dtos.response.LivroBuscaResponseDTO;
 import sgab.sgab.repositories.EmprestimoRepository;
 import sgab.sgab.repositories.ExemplarRepository;
 import sgab.sgab.repositories.ExemplarRepository.ContagemExemplares;
@@ -34,6 +38,7 @@ public class LivroService {
     private final SolicitacaoRepository solicitacaoRepository;
     private final ExemplarService exemplarService;
     private final ArmazenamentoImagemService armazenamentoImagemService;
+    private final IndiceLivros indiceLivros;
 
     public LivroService(
             LivroRepository livroRepository,
@@ -42,8 +47,10 @@ public class LivroService {
             ReservaRepository reservaRepository,
             SolicitacaoRepository solicitacaoRepository,
             ExemplarService exemplarService,
-            ArmazenamentoImagemService armazenamentoImagemService
+            ArmazenamentoImagemService armazenamentoImagemService,
+            IndiceLivros indiceLivros
     ) {
+        this.indiceLivros = indiceLivros;
         this.livroRepository = livroRepository;
         this.exemplarRepository = exemplarRepository;
         this.emprestimoRepository = emprestimoRepository;
@@ -81,6 +88,44 @@ public class LivroService {
         Map<Integer, ContagemExemplares> contagens = contarExemplares(livros.getContent());
 
         return livros.map(livro -> converterParaResponse(livro, contagens.get(livro.getLivroId())));
+    }
+
+    /**
+     * Busca com recuperação de informação (modelo vetorial TF-IDF, ver IndiceLivros):
+     * os filtros restringem os livros e o texto ordena por relevância.
+     * Só a página pedida é carregada do banco (livros + contagem de exemplares).
+     */
+    @Transactional(readOnly = true)
+    public Page<LivroBuscaResponseDTO> buscar(String consulta, String genero, String area, boolean apenasAtivos,
+                                              Pageable pageable) {
+        List<IndiceLivros.Resultado> resultados = indiceLivros.buscar(consulta, genero, area, apenasAtivos);
+
+        int inicio = (int) Math.min(pageable.getOffset(), resultados.size());
+        int fim = Math.min(inicio + pageable.getPageSize(), resultados.size());
+        List<IndiceLivros.Resultado> pagina = resultados.subList(inicio, fim);
+
+        Map<Integer, Livro> livros = livroRepository.findAllById(
+                        pagina.stream().map(IndiceLivros.Resultado::livroId).toList())
+                .stream()
+                .collect(Collectors.toMap(Livro::getLivroId, Function.identity()));
+        Map<Integer, ContagemExemplares> contagens = contarExemplares(List.copyOf(livros.values()));
+
+        // Mantém a ordem do ranking (findAllById não garante ordem)
+        List<LivroBuscaResponseDTO> conteudo = pagina.stream()
+                .filter(r -> livros.containsKey(r.livroId()))
+                .map(r -> new LivroBuscaResponseDTO(
+                        converterParaResponse(livros.get(r.livroId()), contagens.get(r.livroId())),
+                        Math.round(r.relevancia() * 10_000) / 10_000.0
+                ))
+                .toList();
+
+        return new PageImpl<>(conteudo, pageable, resultados.size());
+    }
+
+    @Transactional(readOnly = true)
+    public FiltrosLivroResponseDTO filtrosDisponiveis(boolean apenasAtivos) {
+        IndiceLivros.Facetas facetas = indiceLivros.facetas(apenasAtivos);
+        return new FiltrosLivroResponseDTO(facetas.generos(), facetas.areas());
     }
 
     @Transactional(readOnly = true)

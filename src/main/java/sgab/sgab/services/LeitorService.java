@@ -6,6 +6,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import sgab.sgab.dtos.request.FiltroLeitorDTO;
+import sgab.sgab.repositories.especificacoes.Especificacoes;
 import sgab.sgab.events.UsuarioCadastradoEvent;
 import sgab.sgab.repositories.LeitorRepository;
 import sgab.sgab.dtos.request.LeitorRequestDTO;
@@ -65,9 +67,10 @@ public class LeitorService {
             usuarioService.desativarUsuario(leitor.getId());
     }
 
+    // Filtros opcionais (texto em nome/e-mail/CPF, tipo, ativo); sem filtros, lista todos como antes
     @Transactional(readOnly = true)
-    public Page<LeitorResponseDTO> listar(Pageable pageable) {
-        return leitorRepository.findAll(pageable)
+    public Page<LeitorResponseDTO> listar(FiltroLeitorDTO filtro, Pageable pageable) {
+        return leitorRepository.findAll(Especificacoes.leitores(filtro), pageable)
             .map(leitor -> new LeitorResponseDTO(
                 leitor.getUsuario().getId(), leitor.getCpf(),
                 leitor.getUsuario().getNome(), leitor.getUsuario().getEmail(),

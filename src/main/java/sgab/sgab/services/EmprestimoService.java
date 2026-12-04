@@ -10,6 +10,9 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import sgab.sgab.dtos.request.FiltroEmprestimoDTO;
+import sgab.sgab.entities.Enum.SituacaoEmprestimo;
+import sgab.sgab.repositories.especificacoes.Especificacoes;
 import sgab.sgab.events.EmprestimoRegistradoEvent;
 import sgab.sgab.events.PrazoDevolucaoProximoEvent;
 import sgab.sgab.repositories.EmprestimoRepository;
@@ -59,9 +62,11 @@ public class EmprestimoService {
         this.diasAntecedenciaLembrete = diasAntecedenciaLembrete;
     }
 
+    // Filtros opcionais (situação, período, prazo, leitor, livro, texto); sem filtros, lista tudo como antes
     @Transactional(readOnly = true)
-    public Page<EmprestimoResponseDTO> listar(Pageable pageable) {
-        return emprestimoRepository.findAll(pageable).map(this::converterParaResponse);
+    public Page<EmprestimoResponseDTO> listar(FiltroEmprestimoDTO filtro, Pageable pageable) {
+        return emprestimoRepository.findAll(Especificacoes.emprestimos(filtro, LocalDateTime.now()), pageable)
+                .map(this::converterParaResponse);
     }
 
     @Transactional(readOnly = true)
@@ -227,7 +232,8 @@ public class EmprestimoService {
                 emprestimo.getDataEmprestimo(),
                 emprestimo.getDataDevolucaoPrevista(),
                 emprestimo.getDataDevolucao(),
-                emprestimo.getStatusDevolucao()
+                emprestimo.getStatusDevolucao(),
+                SituacaoEmprestimo.de(emprestimo, LocalDateTime.now())
         );
     }
 }

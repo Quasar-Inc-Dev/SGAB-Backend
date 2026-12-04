@@ -3,7 +3,7 @@ package sgab.sgab.entities.valueobjects;
 public record Email(String endereco) {
 
     private static final String REGEX_EMAIL_INSTITUCIONAL =
-            "^[\\w.+-]+@(aluno|professor|admin)\\.cps\\.gov\\.br$";
+            "^[\\w.+-]+@(aluno|professor|admin)\\.cps\\.sp\\.gov\\.br$";
 
     public Email {
         if (endereco == null || endereco.isBlank()) {

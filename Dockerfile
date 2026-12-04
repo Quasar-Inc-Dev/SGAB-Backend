@@ -27,5 +27,8 @@ USER sgab
 COPY --from=build /app/app.jar app.jar
 
 EXPOSE 8080
+# O Docker (ou o orquestrador) marca o contêiner como "unhealthy" se o backend parar de responder
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
+    CMD wget -qO- http://localhost:8080/actuator/health || exit 1
 # MaxRAMPercentage: a JVM respeita o limite de memória do contêiner
 ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-jar", "app.jar"]

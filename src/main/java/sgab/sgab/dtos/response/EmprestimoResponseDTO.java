@@ -1,5 +1,7 @@
 package sgab.sgab.dtos.response;
 
+import sgab.sgab.entities.Enum.SituacaoEmprestimo;
+
 import java.time.LocalDateTime;
 
 public record EmprestimoResponseDTO(
@@ -13,6 +15,8 @@ public record EmprestimoResponseDTO(
         LocalDateTime dataEmprestimo,
         LocalDateTime dataDevolucaoPrevista,
         LocalDateTime dataDevolucao,
-        Boolean statusDevolucao
+        Boolean statusDevolucao,
+        // Calculada no back: EM_ANDAMENTO, ATRASADO, DEVOLVIDO ou DEVOLVIDO_COM_ATRASO
+        SituacaoEmprestimo situacao
 ) {
 }

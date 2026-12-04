@@ -6,7 +6,9 @@ import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,6 +33,7 @@ import sgab.sgab.repositories.LeitorRepository;
 import sgab.sgab.repositories.LivroRepository;
 import sgab.sgab.repositories.ReservaRepository;
 import sgab.sgab.repositories.SolicitacaoRepository;
+import sgab.sgab.repositories.especificacoes.Especificacoes;
 
 @Service
 public class SolicitacaoService {
@@ -127,11 +130,16 @@ public class SolicitacaoService {
         return solicitacoes.map(this::converterParaResponse);
     }
 
+    // Mais recentes primeiro; livroId e status são opcionais (ex.: as pendentes do leitor para um livro)
     @Transactional(readOnly = true)
-    public Page<SolicitacaoResponseDTO> listarDoLeitor(Usuario usuarioLogado, Pageable pageable) {
+    public Page<SolicitacaoResponseDTO> listarDoLeitor(Usuario usuarioLogado, Integer livroId,
+                                                       List<StatusSolicitacao> status, Pageable pageable) {
         Leitor leitor = buscarLeitor(usuarioLogado);
 
-        return solicitacaoRepository.findByLeitorIdOrderByDataSolicitacaoDesc(leitor.getId(), pageable)
+        Pageable maisRecentesPrimeiro = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(),
+                Sort.by(Sort.Direction.DESC, "dataSolicitacao"));
+        return solicitacaoRepository
+                .findAll(Especificacoes.solicitacoesDoLeitor(leitor.getId(), livroId, status), maisRecentesPrimeiro)
                 .map(this::converterParaResponse);
     }
 

@@ -1,5 +1,7 @@
 package sgab.sgab.controllers;
 
+import java.util.List;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
@@ -48,13 +50,15 @@ public class SolicitacaoController {
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
-    // Mais recentes primeiro; ?page=0&size=20
+    // Mais recentes primeiro; ?page=0&size=20. Filtros opcionais: livroId e status (pode repetir)
     @GetMapping("/minhas")
     public ResponseEntity<Page<SolicitacaoResponseDTO>> listarMinhas(
             @AuthenticationPrincipal UsuarioDetails usuarioDetails,
+            @RequestParam(required = false) Integer livroId,
+            @RequestParam(required = false) List<StatusSolicitacao> status,
             @PageableDefault(size = 20) Pageable pageable
     ) {
-        return ResponseEntity.ok(solicitacaoService.listarDoLeitor(usuarioDetails.getUsuario(), pageable));
+        return ResponseEntity.ok(solicitacaoService.listarDoLeitor(usuarioDetails.getUsuario(), livroId, status, pageable));
     }
 
     @PatchMapping("/{id}/cancelar")

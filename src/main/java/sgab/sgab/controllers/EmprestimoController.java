@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.*;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
 import sgab.sgab.services.EmprestimoService;
+import sgab.sgab.dtos.request.FiltroEmprestimoDTO;
 import sgab.sgab.dtos.response.EmprestimoResponseDTO;
 
 @RestController
@@ -24,11 +25,13 @@ public class EmprestimoController {
 
 
     // ?page=0&size=20&sort=dataEmprestimo,desc
+    // Filtros opcionais: situacao, inicio, fim, prazoDe, prazoAte, leitorId, livroId, q (ver FiltroEmprestimoDTO)
     @GetMapping
     public ResponseEntity<Page<EmprestimoResponseDTO>> listar(
+            FiltroEmprestimoDTO filtro,
             @PageableDefault(size = 20, sort = "dataEmprestimo", direction = Sort.Direction.DESC) Pageable pageable
     ) {
-        return ResponseEntity.ok(emprestimoService.listar(pageable));
+        return ResponseEntity.ok(emprestimoService.listar(filtro, pageable));
     }
 
 

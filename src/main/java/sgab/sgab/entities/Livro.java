@@ -1,12 +1,16 @@
 package sgab.sgab.entities;
 
+import java.time.LocalDateTime;
+
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import sgab.sgab.busca.LivroIndiceListener;
 
 @Entity
 @Table(name = "Livro")
+@EntityListeners(LivroIndiceListener.class) // mantém o índice de busca (IR) em dia
 @Getter
 @Setter
 @NoArgsConstructor
@@ -62,4 +66,17 @@ public class Livro {
 
     @Column(name = "img_url", length = 200)
     private String imgUrl;
+
+    // Preenchido em toda inclusão/alteração. Usado pelas instâncias do backend para perceber
+    // que o acervo mudou e remontar o índice de busca. Pode ser null em livros gravados antes da coluna existir.
+    // (Não usa @UpdateTimestamp porque o Hibernate 7 criaria a coluna NOT NULL, o que quebra o ddl-auto
+    // em tabelas que já têm dados e o data.sql.)
+    @Column(name = "atualizado_em")
+    private LocalDateTime atualizadoEm;
+
+    @PrePersist
+    @PreUpdate
+    void marcarAlteracao() {
+        atualizadoEm = LocalDateTime.now();
+    }
 }

@@ -7,12 +7,19 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 
 import sgab.sgab.entities.Solicitacao;
 import sgab.sgab.entities.Enum.StatusSolicitacao;
 import sgab.sgab.entities.Enum.TipoSolicitacao;
 
-public interface SolicitacaoRepository extends JpaRepository<Solicitacao, Integer> {
+public interface SolicitacaoRepository extends JpaRepository<Solicitacao, Integer>, JpaSpecificationExecutor<Solicitacao> {
+
+    // "Minhas solicitações" com filtros (ver Especificacoes)
+    @Override
+    @EntityGraph(attributePaths = {"leitor", "leitor.usuario", "livro", "exemplar", "analisadoPor", "retiradaConfirmadaPor"})
+    Page<Solicitacao> findAll(Specification<Solicitacao> spec, Pageable pageable);
 
     // Os @EntityGraph trazem tudo o que o SolicitacaoResponseDTO usa. Empréstimo e reserva não entram:
     // o DTO só usa o id deles, e o id de uma associação LAZY é lido sem consultar o banco.

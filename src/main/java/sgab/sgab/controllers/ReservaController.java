@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.*;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
 import sgab.sgab.services.ReservaService;
+import sgab.sgab.dtos.request.FiltroReservaDTO;
 import sgab.sgab.dtos.response.ReservaResponseDTO;
 
 @RestController
@@ -33,11 +34,13 @@ public class ReservaController {
     }
 
     // ?page=0&size=20&sort=dataReserva,desc
+    // Filtros opcionais: status (pode repetir), inicio, fim, leitorId, livroId, q (ver FiltroReservaDTO)
     @GetMapping
     public ResponseEntity<Page<ReservaResponseDTO>> listar(
+            FiltroReservaDTO filtro,
             @PageableDefault(size = 20, sort = "dataReserva", direction = Sort.Direction.DESC) Pageable pageable
     ) {
-        return ResponseEntity.ok(reservaService.listar(pageable));
+        return ResponseEntity.ok(reservaService.listar(filtro, pageable));
     }
 
     @GetMapping("/{id}")

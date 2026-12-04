@@ -10,6 +10,8 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import sgab.sgab.dtos.request.FiltroReservaDTO;
+import sgab.sgab.repositories.especificacoes.Especificacoes;
 import sgab.sgab.events.ReservaDisponivelEvent;
 import sgab.sgab.events.ReservaNaFilaEvent;
 import sgab.sgab.events.ReservaRenovadaEvent;
@@ -98,9 +100,10 @@ public class ReservaService {
         return converterParaResponse(reservaRepository.save(reserva));
     }
 
+    // Filtros opcionais (status, período, leitor, livro, texto); sem filtros, lista tudo como antes
     @Transactional(readOnly = true)
-    public Page<ReservaResponseDTO> listar(Pageable pageable) {
-        return reservaRepository.findAll(pageable).map(this::converterParaResponse);
+    public Page<ReservaResponseDTO> listar(FiltroReservaDTO filtro, Pageable pageable) {
+        return reservaRepository.findAll(Especificacoes.reservas(filtro), pageable).map(this::converterParaResponse);
     }
 
     @Transactional(readOnly = true)

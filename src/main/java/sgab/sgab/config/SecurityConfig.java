@@ -1,5 +1,6 @@
 package sgab.sgab.config;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -36,18 +37,39 @@ public class SecurityConfig {
     }
 
     @Bean
-    public SecurityFilterChain filterChain(HttpSecurity http, JwtAuthenticationFilter jwtFilter) throws Exception {
-        var h2Console = PathRequest.toH2Console();
+    public SecurityFilterChain filterChain(HttpSecurity http, JwtAuthenticationFilter jwtFilter,
+            @Value("${spring.h2.console.enabled:false}") boolean h2ConsoleHabilitado) throws Exception {
+
+        // Console do H2 só existe (e só é liberado) quando habilitado explicitamente para desenvolvimento.
+        // Ele aceita qualquer URL JDBC, então aberto em produção permite execução remota de código.
+        if (h2ConsoleHabilitado) {
+            http
+                    .authorizeHttpRequests(auth -> auth.requestMatchers(PathRequest.toH2Console()).permitAll())
+                    .headers(headers -> headers.frameOptions(frame -> frame.sameOrigin())); // o console usa frames
+        } else {
+            http.headers(headers -> headers.frameOptions(frame -> frame.deny()));
+        }
 
         http
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .csrf(csrf -> csrf.disable()) // API stateless não precisa de CSRF
-                .headers(headers -> headers.frameOptions(frame -> frame.sameOrigin()))
                 .sessionManagement(session -> session
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(h2Console).permitAll()
+                        // ---- Rotas públicas (sem token) ----
+                        // Documentação: desligue em produção com SGAB_SWAGGER=false (vira 404)
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs", "/v3/api-docs/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/login", "/esqueci-senha", "/redefinir-senha").permitAll()
+                        // Autocadastro: só leitor. Funcionário/administrador nunca são públicos
+                        .requestMatchers(HttpMethod.POST, "/api/usuario/usuarios/cadastro/leitor").permitAll()
+                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll() // preflight do CORS
+                        .requestMatchers("/error").permitAll()
+                        // Health check do Docker/orquestrador (sem detalhes); métricas só para administrador
+                        .requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/**").permitAll()
+                        .requestMatchers("/actuator/**").hasRole("ADMINISTRADOR")
+                        .requestMatchers("/api/relatorios/**").hasAnyRole("FUNCIONARIO", "ADMINISTRADOR")
+
+                        // ---- Rotas autenticadas ----
                         // Capa do livro: só funcionário/administrador (precisa vir antes das regras gerais de /api/livros/**)
                         .requestMatchers(HttpMethod.POST, "/api/livros/*/capa").hasAnyRole("FUNCIONARIO", "ADMINISTRADOR")
                         .requestMatchers(HttpMethod.DELETE, "/api/livros/*/capa").hasAnyRole("FUNCIONARIO", "ADMINISTRADOR")
@@ -56,13 +78,6 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/livros").authenticated()
                         .requestMatchers(HttpMethod.PUT, "/api/livros/**").authenticated()
                         .requestMatchers(HttpMethod.DELETE, "/api/livros/**").authenticated()
-                        .requestMatchers(HttpMethod.POST, "/usuarios/cadastro").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/usuario/usuarios/cadastro/leitor").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/usuarios/buscarPorCpf").permitAll()
-                        .requestMatchers(HttpMethod.DELETE, "/leitor/desativar/{id}").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/login").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/esqueci-senha", "/redefinir-senha").permitAll()
-                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         // Solicitações: o leitor pede, o funcionário/administrador analisa
                         .requestMatchers(HttpMethod.POST, "/api/solicitacoes/emprestimo", "/api/solicitacoes/reserva").hasRole("LEITOR")
                         .requestMatchers(HttpMethod.GET, "/api/solicitacoes/minhas").hasRole("LEITOR")
@@ -71,7 +86,6 @@ public class SecurityConfig {
                         // Empréstimo/reserva direto (sem aprovação), devolução, renovação e cancelamento: só funcionário/administrador
                         .requestMatchers(HttpMethod.POST, "/api/emprestimos/**", "/api/reservas/**").hasAnyRole("FUNCIONARIO", "ADMINISTRADOR")
                         .requestMatchers(HttpMethod.PATCH, "/api/emprestimos/**", "/api/reservas/**").hasAnyRole("FUNCIONARIO", "ADMINISTRADOR")
-                        .requestMatchers("/error").permitAll()
                         .anyRequest().authenticated()
                 )
                 .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))

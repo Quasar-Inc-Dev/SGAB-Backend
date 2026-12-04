@@ -26,6 +26,8 @@ import sgab.sgab.services.LivroIsbnService;
 import sgab.sgab.services.LivroService;
 import sgab.sgab.dtos.request.LivroRequestDTO;
 import sgab.sgab.dtos.response.ExemplarResponseDTO;
+import sgab.sgab.dtos.response.FiltrosLivroResponseDTO;
+import sgab.sgab.dtos.response.LivroBuscaResponseDTO;
 import sgab.sgab.dtos.response.LivroIsbnResponseDTO;
 import sgab.sgab.dtos.response.LivroResponseDTO;
 
@@ -70,6 +72,30 @@ public class LivroController {
             @PageableDefault(size = 20, sort = "titulo") Pageable pageable
     ) {
         return ResponseEntity.ok(livroService.listar(pageable));
+    }
+
+    // Busca por relevância (modelo vetorial TF-IDF + cosseno) com filtros. A ordem é sempre por relevância
+    // (sem texto: por título), então ?sort é ignorado. Ex.: ?q=harry potter&genero=Fantasia&page=0&size=20
+    @GetMapping("/busca")
+    public ResponseEntity<Page<LivroBuscaResponseDTO>> buscar(
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false) String genero,
+            @RequestParam(required = false) String area,
+            @RequestParam(defaultValue = "true") boolean apenasAtivos,
+            @PageableDefault(size = 20) Pageable pageable
+    ) {
+        if (q != null && q.length() > 200) {
+            throw new IllegalArgumentException("A busca aceita no máximo 200 caracteres.");
+        }
+        return ResponseEntity.ok(livroService.buscar(q, genero, area, apenasAtivos, pageable));
+    }
+
+    // Gêneros e áreas existentes, para preencher os selects de filtro
+    @GetMapping("/filtros")
+    public ResponseEntity<FiltrosLivroResponseDTO> filtros(
+            @RequestParam(defaultValue = "true") boolean apenasAtivos
+    ) {
+        return ResponseEntity.ok(livroService.filtrosDisponiveis(apenasAtivos));
     }
 
     @GetMapping("/{id}")
