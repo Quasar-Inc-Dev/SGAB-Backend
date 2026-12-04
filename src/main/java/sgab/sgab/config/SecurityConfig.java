@@ -86,6 +86,8 @@ public class SecurityConfig {
                         // Empréstimo/reserva direto (sem aprovação), devolução, renovação e cancelamento: só funcionário/administrador
                         .requestMatchers(HttpMethod.POST, "/api/emprestimos/**", "/api/reservas/**").hasAnyRole("FUNCIONARIO", "ADMINISTRADOR")
                         .requestMatchers(HttpMethod.PATCH, "/api/emprestimos/**", "/api/reservas/**").hasAnyRole("FUNCIONARIO", "ADMINISTRADOR")
+                        // Desativar/reativar/excluir exemplar: só funcionário/administrador
+                        .requestMatchers("/api/exemplares/**").hasAnyRole("FUNCIONARIO", "ADMINISTRADOR")
                         .anyRequest().authenticated()
                 )
                 .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
