@@ -70,14 +70,17 @@ public class SecurityConfig {
                         .requestMatchers("/api/relatorios/**").hasAnyRole("FUNCIONARIO", "ADMINISTRADOR")
 
                         // ---- Rotas autenticadas ----
-                        // Capa do livro: só funcionário/administrador (precisa vir antes das regras gerais de /api/livros/**)
-                        .requestMatchers(HttpMethod.POST, "/api/livros/*/capa").hasAnyRole("FUNCIONARIO", "ADMINISTRADOR")
-                        .requestMatchers(HttpMethod.DELETE, "/api/livros/*/capa").hasAnyRole("FUNCIONARIO", "ADMINISTRADOR")
-                        .requestMatchers(HttpMethod.GET, "/api/livros/isbn/**").authenticated()
+                        // Usuários: funcionário e administrador só são criados por administrador
+                        .requestMatchers(HttpMethod.POST, "/api/usuario/usuarios/cadastro/funcionario",
+                                "/api/usuario/usuarios/cadastro/administrador").hasRole("ADMINISTRADOR")
+                        // Consulta por CPF: só a equipe (evita que qualquer logado descubra quais CPFs existem)
+                        .requestMatchers(HttpMethod.POST, "/api/usuario/usuarios/buscarPorCpf").hasAnyRole("FUNCIONARIO", "ADMINISTRADOR")
+                        // Gestão de leitores (listar com CPF, editar, desativar): só a equipe
+                        .requestMatchers("/api/leitor/leitor/**").hasAnyRole("FUNCIONARIO", "ADMINISTRADOR")
+                        // Livros: qualquer logado consulta; incluir, alterar, desativar, excluir,
+                        // capa e exemplares só funcionário/administrador
                         .requestMatchers(HttpMethod.GET, "/api/livros/**").authenticated()
-                        .requestMatchers(HttpMethod.POST, "/api/livros").authenticated()
-                        .requestMatchers(HttpMethod.PUT, "/api/livros/**").authenticated()
-                        .requestMatchers(HttpMethod.DELETE, "/api/livros/**").authenticated()
+                        .requestMatchers("/api/livros", "/api/livros/**").hasAnyRole("FUNCIONARIO", "ADMINISTRADOR")
                         // Solicitações: o leitor pede, o funcionário/administrador analisa
                         .requestMatchers(HttpMethod.POST, "/api/solicitacoes/emprestimo", "/api/solicitacoes/reserva").hasRole("LEITOR")
                         .requestMatchers(HttpMethod.GET, "/api/solicitacoes/minhas").hasRole("LEITOR")
