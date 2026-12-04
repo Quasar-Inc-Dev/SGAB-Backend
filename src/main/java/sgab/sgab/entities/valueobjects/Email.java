@@ -14,7 +14,7 @@ public record Email(String endereco) {
 
         if (!normalizado.matches(REGEX_EMAIL_INSTITUCIONAL)) {
             throw new IllegalArgumentException(
-                    "Email deve ser institucional, no formato usuario@(aluno|professor|admin).cps.gov.br: " + endereco
+                    "Email deve ser institucional, no formato usuario@(aluno|professor|admin).cps.sp.gov.br: " + endereco
             );
         }
 
